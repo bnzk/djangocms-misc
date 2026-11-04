@@ -121,5 +121,57 @@ def _patch_structure_renderer():
     StructureRenderer.render_placeholder = patched_render_placeholder
 
 
+def _patch_alias_content_lookup():
+    """
+    djangocms-alias resolves an alias' content per language:
+    ``Alias.get_content(language=None)`` falls back to ``get_language()``,
+    and ``get_placeholder`` / ``get_plugins`` / ``is_recursive`` all go
+    through it. Under the addon, alias content only exists in the default
+    language (the pre_save signal pins plugins there, and editors never
+    create per-language AliasContent rows), so a request in any other
+    language resolved to *no* content and every ``{% render_alias %}``
+    (and thus every Alias plugin) rendered empty on non-default pages —
+    even though the surrounding page placeholder had been swapped correctly.
+
+    Force the default language on the lookup whenever the addon is enabled.
+    The returned placeholder is then rendered through the patched
+    ``ContentRenderer.render_placeholder`` above, which keeps the language
+    forced for the plugin query as well.
+
+    Forcing the language is not enough on its own: djangocms-versioning's
+    ``VersionContentRenderer.render_plugin`` runs
+    ``prefetch_versioned_related_objects`` first, which stores a prefetch
+    cache on the plugin's ``Alias`` grouper — its contents filtered by
+    ``toolbar.request_language`` (the *request* language). On a non-default
+    page that cache is an empty queryset, and Django serves a prefetch cache
+    to every related manager (``contents.all()`` *and* ``admin_manager``), so
+    the forced-language filter would run against nothing. Drop the cache so
+    the lookup hits the database.
+    """
+    from django.apps import apps
+
+    if not apps.is_installed("djangocms_alias"):
+        return
+
+    from djangocms_alias.models import Alias, AliasContent
+
+    original_get_content = Alias.get_content
+    contents_cache_name = AliasContent._meta.get_field("alias").remote_field.name
+
+    def patched_get_content(self, language=None, show_draft_content=False):
+        default_lang = get_untranslated_default_language_if_enabled()
+        if default_lang:
+            language = default_lang
+            prefetched = getattr(self, "_prefetched_objects_cache", None)
+            if prefetched:
+                prefetched.pop(contents_cache_name, None)
+        return original_get_content(
+            self, language=language, show_draft_content=show_draft_content
+        )
+
+    Alias.get_content = patched_get_content
+
+
 _patch_content_renderer()
 _patch_structure_renderer()
+_patch_alias_content_lookup()

@@ -19,6 +19,8 @@ django-cms>=4.1.11,<4.2
 # {% placeholder %} path goes through render_page_placeholder (exposing the
 # preload-poison bug the cache-drop fix addresses).
 djangocms-versioning>=2.2
+# global_untranslated_placeholder patches Alias.get_content when installed
+djangocms-alias
 # djangocms-admin-style==1.3.0
 # djangocms-admin-style==1.5.0
 django-filer

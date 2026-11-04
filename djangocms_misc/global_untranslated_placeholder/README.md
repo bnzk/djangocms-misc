@@ -107,6 +107,13 @@ Resolution: `_resolve_default_placeholder(placeholder)` reads
 a `language` field, and looks up the default-language sibling. On match,
 returns the sibling's same-slot `Placeholder`; on miss, returns the original.
 
+**djangocms-alias** (only when installed): `Alias.get_content` is wrapped to
+force the default language. Alias content is resolved per language via
+`get_language()`, and `get_placeholder` / `get_plugins` / `is_recursive` all
+go through `get_content` — without the patch every `{% render_alias %}` (i.e.
+every Alias plugin) rendered empty on non-default-language pages, because no
+`de`/`fr` `AliasContent` rows exist under the addon.
+
 **URL prefix handling is in `middleware.py`, not here.** Earlier
 revisions of this addon also monkey-patched
 `cms.toolbar.utils.get_object_{edit,preview,structure}_url` and

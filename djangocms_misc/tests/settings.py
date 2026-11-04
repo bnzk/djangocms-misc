@@ -156,6 +156,7 @@ EXTERNAL_APPS = [
     "treebeard",
     "cms",
     "djangocms_versioning",
+    "djangocms_alias",
     "djangocms_link",
     "djangocms_text_ckeditor",
     "djangocms_admin_style",
