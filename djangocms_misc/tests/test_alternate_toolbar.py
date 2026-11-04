@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*
 from cms.api import create_page
 from cms.models import PageContent
+from cms.toolbar.utils import get_object_edit_url
 from django.contrib.auth.models import User
 from django.test import Client, TestCase, override_settings
 
@@ -50,3 +51,22 @@ class AlternateToolbarTests(TestCase):
         response = self.client.get(url)
         self.assertRegex(str(response.content), r'"/en/admin/auth/"')
         self.assertRegex(str(response.content), r'"/en/admin/password_change/"')
+
+    def test_toolbar_has_no_create_button(self):
+        """
+        the "Create" (wizard) button is not added at all, in view and edit mode
+        (cms 4.1: /en/cms_wizard/create/, cms 5: /en/admin/.../cms_wizard/create/)
+        """
+        self.client.login(username="fred", password="test")
+        page = create_page("test", "base.html", "en", created_by=self.user)
+        _publish(page, "en", self.user)
+        page_content = PageContent.admin_manager.filter(
+            page=page, language="en"
+        ).first()
+
+        for url in (page.get_absolute_url(), get_object_edit_url(page_content)):
+            response = self.client.get(url, follow=True)
+            self.assertEqual(response.status_code, 200)
+            # the toolbar did render
+            self.assertRegex(str(response.content), r'"/en/admin/password_change/"')
+            self.assertNotIn("cms_wizard/create", str(response.content))

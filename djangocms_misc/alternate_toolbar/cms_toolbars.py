@@ -1,4 +1,9 @@
-from cms.cms_toolbars import ADMIN_MENU_IDENTIFIER, ADMINISTRATION_BREAK, BasicToolbar
+from cms.cms_toolbars import (
+    ADMIN_MENU_IDENTIFIER,
+    ADMINISTRATION_BREAK,
+    BasicToolbar,
+    PlaceholderToolbar,
+)
 from cms.toolbar_pool import toolbar_pool
 from cms.utils.urlutils import admin_reverse
 from django.conf import settings
@@ -14,6 +19,17 @@ CLIPBOARD_MENU_IDENTIFIER = "clipboard-menu"
 
 
 toolbar_pool.unregister(BasicToolbar)
+
+
+def _no_wizard_button(self):
+    """
+    The alternate toolbar has no "Create" (wizard) button; pages are added
+    through the page menu. Patched on the class, so it also covers
+    djangocms-versioning's VersioningToolbar, whatever the app load order.
+    """
+
+
+PlaceholderToolbar.add_wizard_button = _no_wizard_button
 
 
 @toolbar_pool.register

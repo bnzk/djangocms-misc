@@ -63,7 +63,7 @@ useful for fb:og tags and the like.
     {% load djangocms_misc_tags %}
     {% djangocms_misc_page_link 'contact' %}
 
-**CMS Frontend style**, very small adaptions, plus removing the "create" button in the toolbar. You must include
+**CMS Frontend style**, very small adaptions. You must include
 the following stylesheet in your main html template.
 
     <link rel="stylesheet" href="{{ STATIC_URL }}djangocms_misc/css/cms_frontend_adjust.css">
@@ -136,6 +136,8 @@ Other structure for the main CMS toolbar.
   - as is
 - Clipboard
   - more visible
+- No "Create" (wizard) button
+  - pages are added through the page menu
 
 Add `djangocms_misc.alternate_toolbar` to `INSTALLED_APPS`, and you'll have it as is.
 If you want custom items in your administration menu, create your own `cms_toolbars.py`, as follows:
