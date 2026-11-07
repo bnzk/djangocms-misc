@@ -11,6 +11,8 @@
 
 {% cms_toolbar %}
 
+{# djangocms_alias' templates override this block #}
+{% block content %}
 <div>
     <h2>Language</h2>
     {% language_chooser %}
@@ -58,6 +60,7 @@
     <h3>Static Placeholder</h3>
     {% static_placeholder 'static_placeholder' %}
 </div>
+{% endblock content %}
 
 {% render_block 'js' %}
 

@@ -6,6 +6,7 @@ from cms.cms_toolbars import (
 )
 from cms.toolbar_pool import toolbar_pool
 from cms.utils.urlutils import admin_reverse
+from django.apps import apps
 from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth import get_permission_codename, get_user_model
@@ -150,3 +151,13 @@ class AlternateBasicToolbar(BasicToolbar):
                 extra_classes=["cms-clipboard-empty"],
                 disabled=not clipboard_is_bound,
             )
+
+
+# djangocms-alias' toolbar looks up the "Create" button to enable it
+# (``[...][0]``), and fails with IndexError without it: nothing to enable.
+# At the end of the module, so AlternateBasicToolbar stays ahead of
+# AliasToolbar in the toolbar pool, as before.
+if apps.is_installed("djangocms_alias"):
+    from djangocms_alias.cms_toolbars import AliasToolbar
+
+    AliasToolbar.enable_create_wizard_button = _no_wizard_button

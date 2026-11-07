@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*
 from cms.api import create_page
 from cms.models import PageContent
-from cms.toolbar.utils import get_object_edit_url
+from cms.toolbar.utils import get_object_edit_url, get_object_preview_url
 from django.contrib.auth.models import User
 from django.test import Client, TestCase, override_settings
+from djangocms_alias.models import Alias, AliasContent, Category
 
 
 def _publish(page, language, user):
@@ -69,4 +70,26 @@ class AlternateToolbarTests(TestCase):
             self.assertEqual(response.status_code, 200)
             # the toolbar did render
             self.assertRegex(str(response.content), r'"/en/admin/password_change/"')
+            self.assertNotIn("cms_wizard/create", str(response.content))
+
+    def test_alias_toolbar_renders_without_create_button(self):
+        """
+        djangocms-alias' toolbar looks up the "Create" button on alias content
+        (``[...][0]``), that raised IndexError without the button
+        """
+        self.client.login(username="fred", password="test")
+        category = Category.objects.create(name="test category")
+        alias = Alias.objects.create(category=category)
+        alias_content = AliasContent.objects.with_user(self.user).create(
+            alias=alias,
+            name="test alias",
+            language="en",
+        )
+
+        for url in (
+            get_object_edit_url(alias_content),
+            get_object_preview_url(alias_content),
+        ):
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200)
             self.assertNotIn("cms_wizard/create", str(response.content))
