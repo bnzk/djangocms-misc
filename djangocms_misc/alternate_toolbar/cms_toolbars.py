@@ -33,6 +33,42 @@ def _no_wizard_button(self):
 PlaceholderToolbar.add_wizard_button = _no_wizard_button
 
 
+_original_add_preview_button = PlaceholderToolbar.add_preview_button
+
+
+def _view_published_is_shown(placeholder_toolbar):
+    """
+    Same conditions as djangocms-versioning's
+    VersioningToolbar._add_view_published_button (a PageContent always has a
+    live URL, so that check is left out).
+    """
+    toolbar = placeholder_toolbar.toolbar
+    if not (toolbar.edit_mode_active or toolbar.preview_mode_active):
+        return False
+    if not hasattr(placeholder_toolbar, "_get_published_page_version"):
+        # no djangocms-versioning
+        return False
+    if not placeholder_toolbar._is_versioned():
+        return False
+    return placeholder_toolbar._get_published_page_version() is not None
+
+
+def _add_preview_button(self):
+    """
+    No "Preview" button where djangocms-versioning shows "View Published"
+    (edit mode of a published page): edit mode looks nearly the same, and the
+    live page is one click away. Everywhere else (draft-only pages, aliases
+    and other content, no versioning) it stays, often as the only way out of
+    edit mode. Also covers versioning's own preview button (it calls this
+    method). The preview endpoint itself is untouched.
+    """
+    if not _view_published_is_shown(self):
+        _original_add_preview_button(self)
+
+
+PlaceholderToolbar.add_preview_button = _add_preview_button
+
+
 @toolbar_pool.register
 class AlternateBasicToolbar(BasicToolbar):
     def add_crud_menu_item(self, app, model, menu=None, label=None, view="changelist"):

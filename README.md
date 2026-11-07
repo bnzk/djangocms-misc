@@ -138,6 +138,8 @@ Other structure for the main CMS toolbar.
   - more visible
 - No "Create" (wizard) button
   - pages are added through the page menu
+- No "Preview" button where "View Published" is shown (edit mode of a published page,
+  with djangocms-versioning); everywhere else it stays
 
 Add `djangocms_misc.alternate_toolbar` to `INSTALLED_APPS`, and you'll have it as is.
 If you want custom items in your administration menu, create your own `cms_toolbars.py`, as follows:
