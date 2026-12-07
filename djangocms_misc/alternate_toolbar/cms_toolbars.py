@@ -1,7 +1,10 @@
+from collections import OrderedDict
+
 from cms.cms_toolbars import (
     ADMIN_MENU_IDENTIFIER,
     ADMINISTRATION_BREAK,
     BasicToolbar,
+    PageToolbar,
     PlaceholderToolbar,
 )
 from cms.toolbar_pool import toolbar_pool
@@ -19,7 +22,40 @@ USER_MENU_IDENTIFIER = "user-menu"
 CLIPBOARD_MENU_IDENTIFIER = "clipboard-menu"
 
 
-toolbar_pool.unregister(BasicToolbar)
+if apps.is_installed("djangocms_versioning"):
+    # its language menu links to the right version of each translation.
+    # Importing it also runs versioning's replace_toolbar() calls now.
+    from djangocms_versioning.cms_toolbars import (
+        VersioningBasicToolbar as _BasicToolbarBase,
+    )
+else:
+    _BasicToolbarBase = BasicToolbar
+
+
+def _name(toolbar):
+    return f"{toolbar.__module__}.{toolbar.__name__}"
+
+
+def _move_to_basic_toolbar_slot(toolbar):
+    """
+    Move a registered toolbar to the slot of cms' BasicToolbar: right before
+    the page toolbar, as in stock cms (djangocms-versioning keeps that slot as
+    well). The basic toolbar creates the admin and language menus, so it must
+    run before the toolbars that change them (page, versioning and alias
+    toolbars: "Add Translation", the "Aliases" item, ...); appended to the
+    pool, it would run after them.
+    """
+    name = _name(toolbar)
+    if name not in toolbar_pool.toolbars:
+        # CMS_TOOLBARS setting: the project orders the toolbars itself
+        return
+    items = [(key, cls) for key, cls in toolbar_pool.toolbars.items() if key != name]
+    position = next(
+        (i for i, (key, cls) in enumerate(items) if issubclass(cls, PageToolbar)),
+        len(items),
+    )
+    items.insert(position, (name, toolbar))
+    toolbar_pool.toolbars = OrderedDict(items)
 
 
 def _no_wizard_button(self):
@@ -69,8 +105,7 @@ def _add_preview_button(self):
 PlaceholderToolbar.add_preview_button = _add_preview_button
 
 
-@toolbar_pool.register
-class AlternateBasicToolbar(BasicToolbar):
+class AlternateBasicToolbar(_BasicToolbarBase):
     def add_crud_menu_item(self, app, model, menu=None, label=None, view="changelist"):
         if not menu:
             menu = self.admin_menu
@@ -83,7 +118,7 @@ class AlternateBasicToolbar(BasicToolbar):
             )
 
     def populate(self):
-        # still dont know why this if!?
+        # as in cms' BasicToolbar.populate: init_from_request() sets self.page
         if not self.page:
             self.init_from_request()
             self.clipboard = self.request.toolbar.user_settings.clipboard
@@ -189,10 +224,33 @@ class AlternateBasicToolbar(BasicToolbar):
             )
 
 
+# replaces cms' basic toolbar (or djangocms-versioning's), in its slot
+for _basic_toolbar in (BasicToolbar, _BasicToolbarBase):
+    toolbar_pool.toolbars.pop(_name(_basic_toolbar), None)
+toolbar_pool.register(AlternateBasicToolbar)
+_move_to_basic_toolbar_slot(AlternateBasicToolbar)
+
+
+_original_register = toolbar_pool.register
+
+
+def _register(toolbar):
+    """
+    Subclasses registered the documented way (``unregister(AlternateBasicToolbar)``,
+    then ``@toolbar_pool.register``) would be appended to the pool: move them
+    to the basic toolbar slot as well.
+    """
+    toolbar = _original_register(toolbar)
+    if issubclass(toolbar, AlternateBasicToolbar):
+        _move_to_basic_toolbar_slot(toolbar)
+    return toolbar
+
+
+toolbar_pool.register = _register
+
+
 # djangocms-alias' toolbar looks up the "Create" button to enable it
 # (``[...][0]``), and fails with IndexError without it: nothing to enable.
-# At the end of the module, so AlternateBasicToolbar stays ahead of
-# AliasToolbar in the toolbar pool, as before.
 if apps.is_installed("djangocms_alias"):
     from djangocms_alias.cms_toolbars import AliasToolbar
 

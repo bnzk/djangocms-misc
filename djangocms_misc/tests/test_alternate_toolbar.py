@@ -1,8 +1,15 @@
 # -*- coding: utf-8 -*
 from cms.api import create_page
+from cms.cms_toolbars import (
+    ADMIN_MENU_IDENTIFIER,
+    LANGUAGE_MENU_IDENTIFIER,
+    BasicToolbar,
+    PageToolbar,
+)
 from cms.models import PageContent
 from cms.toolbar.items import ButtonList
 from cms.toolbar.utils import get_object_edit_url, get_object_preview_url
+from cms.toolbar_pool import toolbar_pool
 from django.contrib.auth.models import User
 from django.test import Client, TestCase, override_settings
 from django.utils import translation
@@ -25,6 +32,25 @@ def _button_names(response):
             for result in toolbar.find_items(ButtonList)
             for button in result.item.buttons
         ]
+
+
+def _menu_item_names(response, identifier):
+    menu = response.wsgi_request.toolbar.get_menu(identifier)
+    with translation.override("en"):
+        return [str(item.name) for item in menu.items if hasattr(item, "name")]
+
+
+def _toolbar_classes():
+    """
+    imported here, after the toolbar discovery, as in a project
+    """
+    toolbar_pool.get_toolbars()
+    from djangocms_alias.cms_toolbars import AliasToolbar
+    from djangocms_versioning.cms_toolbars import VersioningBasicToolbar
+
+    from djangocms_misc.alternate_toolbar.cms_toolbars import AlternateBasicToolbar
+
+    return AlternateBasicToolbar, AliasToolbar, VersioningBasicToolbar
 
 
 class AlternateToolbarTests(TestCase):
@@ -137,3 +163,63 @@ class AlternateToolbarTests(TestCase):
         self.assertIn("Preview", _button_names(response))
         response = self._get(get_object_preview_url(alias_content), edit_mode=False)
         self.assertNotIn("Create", _button_names(response))
+
+    def _assert_in_basic_toolbar_slot(self, toolbar):
+        AlternateBasicToolbar, AliasToolbar, VersioningBasicToolbar = _toolbar_classes()
+        toolbars = list(toolbar_pool.get_toolbars().values())
+        page_toolbar_position = next(
+            i for i, cls in enumerate(toolbars) if issubclass(cls, PageToolbar)
+        )
+        self.assertEqual(toolbars.index(toolbar), page_toolbar_position - 1)
+        self.assertLess(toolbars.index(toolbar), toolbars.index(AliasToolbar))
+        self.assertNotIn(BasicToolbar, toolbars)
+        self.assertNotIn(VersioningBasicToolbar, toolbars)
+
+    def test_in_basic_toolbar_slot(self):
+        """
+        replaces (versioning's) basic toolbar in its slot, before the page and
+        alias toolbars, that change its admin and language menus
+        """
+        AlternateBasicToolbar, AliasToolbar, VersioningBasicToolbar = _toolbar_classes()
+        self._assert_in_basic_toolbar_slot(AlternateBasicToolbar)
+        self.assertTrue(issubclass(AlternateBasicToolbar, VersioningBasicToolbar))
+
+    def test_language_menu_changed_by_page_toolbar(self):
+        """
+        versioning's language menu (only existing translations, stock cms
+        lists all languages), and it exists when the (versioning) page toolbar
+        runs, that adds "Add Translation"
+        """
+        page, draft = self._create_page()
+        response = self._get(get_object_edit_url(draft), edit_mode=True)
+        names = _menu_item_names(response, LANGUAGE_MENU_IDENTIFIER)
+        self.assertEqual(names[0], "English")
+        self.assertNotIn("Deutsch", names)
+        self.assertIn("Add Translation", names)
+
+    def test_subclass_keeps_basic_toolbar_slot(self):
+        """
+        subclassed the documented way (unregister, then register): appended to
+        the pool, it ran after djangocms-alias' toolbar, that crashed (no
+        administration break in the admin menu yet)
+        """
+        AlternateBasicToolbar, AliasToolbar, VersioningBasicToolbar = _toolbar_classes()
+        self.addCleanup(setattr, toolbar_pool, "toolbars", toolbar_pool.toolbars)
+        toolbar_pool.toolbars = toolbar_pool.toolbars.copy()
+        toolbar_pool.unregister(AlternateBasicToolbar)
+
+        @toolbar_pool.register
+        class CustomToolbar(AlternateBasicToolbar):
+            def add_more_admin_menu_items(self):
+                self.admin_menu.add_sideframe_item("Custom", url="/custom/")
+
+        self._assert_in_basic_toolbar_slot(CustomToolbar)
+        page, draft = self._create_page()
+        self._get(page.get_absolute_url(), edit_mode=False)
+        self._get(get_object_preview_url(draft), edit_mode=False)
+        response = self._get(get_object_edit_url(draft), edit_mode=True)
+        self.assertIn("Custom...", _menu_item_names(response, ADMIN_MENU_IDENTIFIER))
+        self.assertIn("Aliases...", _menu_item_names(response, ADMIN_MENU_IDENTIFIER))
+        self.assertIn(
+            "Add Translation", _menu_item_names(response, LANGUAGE_MENU_IDENTIFIER)
+        )

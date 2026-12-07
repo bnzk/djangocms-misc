@@ -141,8 +141,13 @@ Other structure for the main CMS toolbar.
 - No "Preview" button where "View Published" is shown (edit mode of a published page,
   with djangocms-versioning); everywhere else it stays
 
+It replaces CMS's basic toolbar in its place in the toolbar pool, so it runs before the
+page, versioning and alias toolbars, that change its menus ("Add Translation", "Aliases", ...).
+With djangocms-versioning, it is based on versioning's basic toolbar (language menu).
+
 Add `djangocms_misc.alternate_toolbar` to `INSTALLED_APPS`, and you'll have it as is.
-If you want custom items in your administration menu, create your own `cms_toolbars.py`, as follows:
+If you want custom items in your administration menu, create your own `cms_toolbars.py`, as follows
+(registered subclasses are moved to the same place in the toolbar pool):
 
     from django.utils.translation import gettext_lazy as _
     from cms.toolbar_pool import toolbar_pool
