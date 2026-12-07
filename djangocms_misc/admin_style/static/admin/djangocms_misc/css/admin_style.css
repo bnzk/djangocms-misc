@@ -52,7 +52,24 @@
   margin-bottom: 0.75em;
   font-size: 21px !important;
   font-weight: bold;
+  /* reset Django 5.1+ .fieldset-heading box, keep only the bottom line */
+  border: 0;
   border-bottom: 3px solid #d3d3d3;
+  background: transparent;
+  color: inherit;
+}
+/* collapsible fieldsets (Django 5.1+): <details><summary><h2> */
+.djangocms-admin-style #content form fieldset > details > summary {
+  padding: 1em 0 0.75em 0;
+  margin-bottom: 0.75em;
+  border: 0;
+  border-bottom: 3px solid #d3d3d3;
+  background: transparent;
+  color: inherit;
+}
+.djangocms-admin-style #content form fieldset > details > summary > h2 {
+  font-size: 21px !important;
+  font-weight: bold;
 }
 
 .djangocms-admin-style #content form .inline-group .inline-related {
