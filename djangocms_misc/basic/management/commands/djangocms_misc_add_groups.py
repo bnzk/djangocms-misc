@@ -33,18 +33,18 @@ class Command(BaseCommand):
             "djangocms_misc_add_cms_group",
             "--cms-publish",
             "--name=cms_publisher",
-            *args
+            *args,
         )
         call_command(
             "djangocms_misc_add_cms_group",
             "--cms-superuser",
             "--name=cms_superuser",
-            *args
+            *args,
         )
         call_command(
             "djangocms_misc_add_cms_group",
             "--cms",
             "--plugin",
             "--name=cms_plugin_permissions",
-            *args
+            *args,
         )
