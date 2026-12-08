@@ -7,7 +7,7 @@ name = "djangocms-misc"
 dynamic = ["version"]
 description = "djangocms misc"
 readme = "PYPI.md"
-license = { text = "MIT Licence" }
+license = { text = "MIT" }
 authors = [
   { name = "Ben Stähli", email = "bnzk@bnzk.ch" },
 ]
@@ -19,15 +19,26 @@ dependencies = [
 classifiers = [
   "Development Status :: 4 - Beta",
   "Framework :: Django",
+  "Framework :: Django :: 4.2",
+  "Framework :: Django :: 5.2",
+  "Framework :: Django CMS",
+  "Framework :: Django CMS :: 4.1",
+  "Framework :: Django CMS :: 5.0",
   "Intended Audience :: Developers",
-  "License :: OSI Approved :: BSD License",
+  "License :: OSI Approved :: MIT License",
   "Operating System :: OS Independent",
   "Programming Language :: Python",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Topic :: Internet :: WWW/HTTP",
 ]
 
 [project.urls]
 Homepage = "https://github.com/bnzk/djangocms-misc"
+Changelog = "https://github.com/bnzk/djangocms-misc/blob/main/CHANGELOG.txt"
 
 [tool.hatch.version]
 path = "djangocms_misc/__init__.py"
