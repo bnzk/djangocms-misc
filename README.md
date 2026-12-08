@@ -86,7 +86,7 @@ Add
     'djangocms_misc.basic.middleware.RedirectFirstSubpageMiddleware'
 
 to your `settings.MIDDLEWARE`. A small change to the `menu/menu.html` template is needed, check 
-https://github.com/bnzk/djangocms-misc/tree/develop/djangocms_misc/basic/templates/menu/menu.html
+https://github.com/bnzk/djangocms-misc/tree/main/djangocms_misc/basic/templates/menu/menu.html
 (in fact, only check if the redirect is actually `/firstchild`). To make this work, `djangocms_misc.basic` must be 
 before `cms`, in `INSTALLED_APPS`. Also, check your own menu templates, if you have.
 
@@ -236,24 +236,26 @@ installed. There you go.
 
 ### Getting started
 
-WARNING: No testsuite yet!
-
-- there is test app, available with `./manage.py runserver`.
-- to run tests: ./manage.py test
-- to run tests with django 1.8 / 1.9 / 1.10 / 1.11: `tox`
+- there is a test app, available with `./manage.py runserver`.
+- to run tests: `./manage.py test`
+- to run tests against all supported python / django / django CMS versions: `tox`
 
 
-### Contributions
+### Contributions and releases
 
-If you want to contribute to this project, please perform the following steps
+Trunk based: `main` is the only long lived branch. Work on `main` or on a short
+lived branch, merged into `main` via pull request. CI (GitHub Actions) runs on every
+branch push and pull request.
 
-    # Fork this repository
-    # Clone your fork
-    mkvirtualenv djangocms-misc
-    pip install -r test_requirements.txt
-    git checkout -b feature_branch
-    # Implement your feature and tests
-    git add . && git commit
+    git clone git@github.com:bnzk/djangocms-misc.git
+    cd djangocms-misc
+    pip install -r test_dev_requirements.txt
+    git checkout -b my_feature
+    # implement your feature and tests
     tox
-    git push -u origin feature_branch
-    # Send us a pull request for your feature branch
+    git push -u origin my_feature
+    # open a pull request against main
+
+Releases are made from `main` by pushing a tag `v<version>` (matching the version in
+`djangocms_misc/__init__.py`): the release workflow runs the full CI on the tagged
+commit, builds, and publishes to PyPI via trusted publishing. See `release.txt`.
