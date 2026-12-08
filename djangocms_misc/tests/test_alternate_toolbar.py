@@ -1,4 +1,9 @@
 # -*- coding: utf-8 -*
+import json
+import os
+import subprocess
+import sys
+
 from cms.api import create_page
 from cms.cms_toolbars import (
     ADMIN_MENU_IDENTIFIER,
@@ -14,6 +19,8 @@ from django.contrib.auth.models import User
 from django.test import Client, TestCase, override_settings
 from django.utils import translation
 from djangocms_alias.models import Alias, AliasContent, Category
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def _publish(page, language, user):
@@ -222,4 +229,65 @@ class AlternateToolbarTests(TestCase):
         self.assertIn("Aliases...", _menu_item_names(response, ADMIN_MENU_IDENTIFIER))
         self.assertIn(
             "Add Translation", _menu_item_names(response, LANGUAGE_MENU_IDENTIFIER)
+        )
+        # no "Create", and "View Published" instead of "Preview", as without subclass
+        self.assertNotIn("Create", _button_names(response))
+        self.assertIn("View Published", _button_names(response))
+        self.assertNotIn("Preview", _button_names(response))
+
+    def test_subclass_without_app_installed(self):
+        """
+        a project subclassing the alternate toolbar in its own cms_toolbars.py,
+        without ``djangocms_misc.alternate_toolbar`` in INSTALLED_APPS: importing
+        the module is enough. Own process, as the test settings install the app.
+        """
+        script = (
+            "import json, django; django.setup()\n"
+            "from cms.cms_toolbars import PageToolbar, PlaceholderToolbar\n"
+            "from cms.toolbar_pool import toolbar_pool\n"
+            "toolbars = list(toolbar_pool.get_toolbars().items())\n"
+            "print(json.dumps({\n"
+            "  'names': [name for name, cls in toolbars],\n"
+            "  'page_toolbar_position': next(\n"
+            "    i for i, (name, cls) in enumerate(toolbars)\n"
+            "    if issubclass(cls, PageToolbar)),\n"
+            "  'buttons': sorted({\n"
+            "    (cls.add_wizard_button.__name__, cls.add_preview_button.__name__)\n"
+            "    for name, cls in toolbars if issubclass(cls, PlaceholderToolbar)}),\n"
+            "}))\n"
+        )
+        env = dict(
+            os.environ,
+            DJANGO_SETTINGS_MODULE="djangocms_misc.tests.settings_subclass_toolbar",
+            PYTHONPATH=os.pathsep.join(
+                filter(None, [ROOT, os.environ.get("PYTHONPATH")])
+            ),
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", script],
+            env=env,
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(result.stdout.strip().splitlines()[-1])
+        custom = (
+            "djangocms_misc.tests.test_app.subclass_toolbar_app"
+            ".cms_toolbars.CustomToolbar"
+        )
+        alternate = (
+            "djangocms_misc.alternate_toolbar.cms_toolbars.AlternateBasicToolbar"
+        )
+        names = data["names"]
+        # in the basic toolbar slot, the only basic toolbar
+        self.assertEqual(names.index(custom), data["page_toolbar_position"] - 1)
+        self.assertNotIn(alternate, names)
+        self.assertNotIn("cms.cms_toolbars.BasicToolbar", names)
+        self.assertNotIn(
+            "djangocms_versioning.cms_toolbars.VersioningBasicToolbar", names
+        )
+        # no "Create", "Preview" only where "View Published" is not shown
+        self.assertEqual(
+            data["buttons"], [["_no_wizard_button", "_add_preview_button"]]
         )
