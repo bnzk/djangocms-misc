@@ -239,6 +239,7 @@ installed. There you go.
 - there is a test app, available with `./manage.py runserver`.
 - to run tests: `./manage.py test`
 - to run tests against all supported python / django / django CMS versions: `tox`
+- CSS (`djangocms_misc/*/static/**/css/`) is edited directly, there is no Sass/Node build.
 
 
 ### Contributions and releases

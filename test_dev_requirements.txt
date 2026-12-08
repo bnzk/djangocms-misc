@@ -2,7 +2,6 @@ pre-commit
 tox
 coverage
 # django-coverage
-flake8
 # factory_boy
 # mock
 selenium
@@ -32,4 +31,3 @@ iptools
 djangocms-link
 # djangocms-text-ckeditor<3.6
 djangocms-text-ckeditor
-django-hvad

@@ -11,8 +11,9 @@ license = { text = "MIT Licence" }
 authors = [
   { name = "Ben Stähli", email = "bnzk@bnzk.ch" },
 ]
+requires-python = ">=3.10"
 dependencies = [
-  "django>=1.8",
+  "django>=4.2",
   "django-appconf>=1.0",
 ]
 classifiers = [

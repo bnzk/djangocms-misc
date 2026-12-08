@@ -1,6 +1,6 @@
 # See https://pre-commit.com for more information
 # See https://pre-commit.com/hooks.html for more hooks
-exclude: "^package.json|^package-lock.json|^z_archive\/.*"
+exclude: "^z_archive\/.*"
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v4.4.0
@@ -54,7 +54,7 @@ repos:
     hooks:
       - id: ruff
         args: [--fix]
-  # js/sass/etc formatter
+  # js/json/yaml/toml formatter
   - repo: https://github.com/trim21/dprint-pre-commit
     rev: v0.53.1.0
     hooks:
