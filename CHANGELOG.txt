@@ -1,4 +1,21 @@
-==== 0.2.1 (ongoing) ===
+==== 0.4.0 (ongoing) ===
+
+- django CMS 4.1 / 5.0 (with djangocms-versioning, djangocms-alias), Django 4.2 / 5.2
+- new untranslated placeholders for cms 4/5 (global_untranslated_placeholder)
+- alternate_toolbar: takes the basic toolbar's slot (based on versioning's), no
+  "Create" (wizard) button, no "Preview" where "View Published" is shown
+- admin_style: reset Django 5.1+ fieldset heading border
+- is_edit_mode / is_edit_or_build_mode accept a request or a toolbar again
+- removed: autopublisher, untranslated_placeholder_original, setup.py (pyproject.toml)
+- trunk based (main only), releases via tag v<version> and PyPI trusted publishing
+
+
+==== 0.3.0 (2025-05-27) ===
+
+- breaking: change is_edit_mode to expect a request
+
+
+==== 0.2.1 ===
 
 - some cleanup for django 4 compatibility (ugettext > gettext)
 
